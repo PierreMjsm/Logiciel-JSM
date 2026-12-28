@@ -126,3 +126,20 @@ test('après une coupure en pleine écriture, la saisie suivante n\'est pas perd
   assert.equal(r.warnings.length, 1);
   s.close();
 });
+
+test('le dossier surveillé disparaît : la surveillance s\'arrête sans planter', () => {
+  const d = tmp();
+  initFolder(d, { year: 'x' });
+  const s = createStorage({ folder: d, profil: 'Pierre', device: 'A', pollMs: 50 });
+  s.onRemote(() => {});
+  const w = fs.watch; let veilleur;
+  // L'erreur que Windows envoie quand le dossier surveillé est supprimé.
+  fs.watch = (...a) => (veilleur = w(...a));
+  s.close();
+  const s2 = createStorage({ folder: d, profil: 'Pierre', device: 'B', pollMs: 50 });
+  s2.onRemote(() => {});
+  fs.watch = w;
+  assert.ok(veilleur, 'la surveillance est en place');
+  assert.doesNotThrow(() => veilleur.emit('error', Object.assign(new Error('EPERM: operation not permitted, watch'), { code: 'EPERM' })));
+  s2.close();
+});

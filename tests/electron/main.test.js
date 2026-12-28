@@ -361,12 +361,15 @@ test('dossier partagé introuvable : l\'appli le dit et n\'écrit rien à la pla
   const call = loadMain(fake);
   await call('config:chooseFolder');
   await call('config:setProfil', 'Pierre');
-  fs.rmSync(shared, { recursive: true });
+  // Le dossier n'est plus là (renommé, OneDrive arrêté) : on pointe la configuration vers un dossier absent,
+  // sans supprimer un dossier surveillé (Windows le refuse).
+  const absent = path.join(tmp, 'drive', 'JSM-renomme');
+  await call('config:set', { folder: absent });
   const r = await call('data:load');
-  assert.equal(r.dossierIntrouvable, shared);
+  assert.equal(r.dossierIntrouvable, absent);
   await assert.rejects(() => Promise.resolve().then(() => call('data:writeBase', { year: 'x' })), /introuvable/);
   await assert.rejects(() => Promise.resolve().then(() => call('data:replaceAll', { year: 'x' })), /introuvable/);
-  assert.equal(fs.existsSync(shared), false);
+  assert.equal(fs.existsSync(absent), false, 'rien n\'est créé à la place');
 });
 
 test('sauvegardes : liste, aperçu et retour à une sauvegarde (l\'état actuel est gardé avant)', async () => {

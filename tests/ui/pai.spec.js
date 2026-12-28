@@ -86,6 +86,7 @@ test('pré-inscriptions : dossier des exports disparu → message clair avec bou
   const s = miniState();
   const { page, errors } = await openApp(browser, server.url, { base: s, config: { profil: 'Pierre' }, clock: CLOCK, win: { __preDossierErreur: 'Le dossier des exports Tally est introuvable (C:\\\\x) : il a peut-être été déplacé ou renommé. Choisissez-le à nouveau.' } });
   await page.locator('nav a[data-id=preinscriptions]').click();
+  await page.getByText(/Le dossier des exports Tally est introuvable/).first().waitFor();
   const t = await page.locator('main').innerText();
   assert.match(t, /Le dossier des exports Tally est introuvable/);
   assert.doesNotMatch(t, /Error invoking remote method/);

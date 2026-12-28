@@ -121,7 +121,13 @@ function createStorage({ folder, profil, device, now = () => new Date(), pollMs 
     if (!timer) {
       timer = setInterval(poll, pollMs);
       if (timer.unref) timer.unref();
-      try { watcher = fs.watch(folder, () => setTimeout(poll, 50)); if (watcher.unref) watcher.unref(); } catch { watcher = null; }
+      try {
+        watcher = fs.watch(folder, () => setTimeout(poll, 50));
+        if (watcher.unref) watcher.unref();
+        // Sous Windows, si le dossier disparaît (OneDrive arrêté, dossier renommé), la surveillance lève une erreur :
+        // on l'arrête sans planter, la relecture régulière (poll) prend le relais.
+        watcher.on('error', () => { try { watcher.close(); } catch { /* déjà fermée */ } watcher = null; });
+      } catch { watcher = null; }
     }
     return () => { listeners = listeners.filter((x) => x !== cb); };
   }
